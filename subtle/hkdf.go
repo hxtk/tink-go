@@ -15,11 +15,9 @@
 package subtle
 
 import (
+	"crypto/hkdf"
 	"errors"
 	"fmt"
-	"io"
-
-	"golang.org/x/crypto/hkdf"
 )
 
 const (
@@ -61,10 +59,8 @@ func ComputeHKDF(hashAlg string, key []byte, salt []byte, info []byte, tagSize u
 		salt = make([]byte, digestSize)
 	}
 
-	result := make([]byte, tagSize)
-	kdf := hkdf.New(hashFunc, key, salt, info)
-	n, err := io.ReadFull(kdf, result)
-	if n != len(result) || err != nil {
+	result, err := hkdf.Key(hashFunc, key, salt, string(info), int(tagSize))
+	if err != nil {
 		return nil, fmt.Errorf("compute of hkdf failed")
 	}
 	return result, nil

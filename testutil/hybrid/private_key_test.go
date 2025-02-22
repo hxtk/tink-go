@@ -16,6 +16,7 @@ package hybrid_test
 
 import (
 	"bytes"
+	"crypto/fips140"
 	"testing"
 
 	"github.com/tink-crypto/tink-go/v2/hybrid"
@@ -24,13 +25,12 @@ import (
 	tinkpb "github.com/tink-crypto/tink-go/v2/proto/tink_go_proto"
 	"github.com/tink-crypto/tink-go/v2/subtle/random"
 	"github.com/tink-crypto/tink-go/v2/testkeyset"
-	"github.com/tink-crypto/tink-go/v2/testutil"
 	testutilhybrid "github.com/tink-crypto/tink-go/v2/testutil/hybrid"
 	"google.golang.org/protobuf/proto"
 )
 
 func TestKeysetHandleFromSerializedPrivateKey(t *testing.T) {
-	if testutil.FIPSEnabled() {
+	if fips140.Enabled() {
 		t.Skip("Skipping non-FIPS primitives in FIPS-enabled test.")
 	}
 
@@ -80,7 +80,7 @@ func TestKeysetHandleFromSerializedPrivateKey(t *testing.T) {
 }
 
 func TestKeysetHandleFromSerializedPrivateKeyInvalidTemplateFails(t *testing.T) {
-	if testutil.FIPSEnabled() {
+	if fips140.Enabled() {
 		t.Skip("Skipping non-FIPS primitives in FIPS-enabled test.")
 	}
 
