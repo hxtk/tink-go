@@ -16,6 +16,7 @@ package streamingprf
 
 import (
 	"bytes"
+	"crypto/fips140"
 	"encoding/hex"
 	"fmt"
 	"io"
@@ -171,6 +172,9 @@ func TestHKDFStreamingPRFWithWycheproof(t *testing.T) {
 			for _, test := range group.Tests {
 				caseName := fmt.Sprintf("%s(%d):Case-%d", hash, group.KeySize, test.CaseID)
 				t.Run(caseName, func(t *testing.T) {
+					if len(test.Salt) < 14 && fips140.Enabled() {
+						t.Skip("Skipping non-FIPS-compliant test in FIPS mode.")
+					}
 					if got, want := len(test.IKM), int(group.KeySize/8); got != want {
 						t.Fatalf("invalid key length = %d, want %d", got, want)
 					}
@@ -220,7 +224,10 @@ func TestHKDFStreamingPRFWithWycheproof(t *testing.T) {
 			}
 		}
 	}
-	if count < 169 {
+	if count < 169 && !fips140.Enabled() {
 		t.Errorf("number of test cases = %d, want >= 169", count)
+	}
+	if count < 121 && fips140.Enabled() {
+		t.Errorf("number of test cases = %d, want >= 121", count)
 	}
 }
