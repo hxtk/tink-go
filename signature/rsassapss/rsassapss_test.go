@@ -17,12 +17,16 @@ package rsassapss_test
 import (
 	"testing"
 
+	"github.com/tink-crypto/tink-go/v2/internal/fips140"
 	"github.com/tink-crypto/tink-go/v2/keyset"
-	"github.com/tink-crypto/tink-go/v2/signature/rsassapss"
 	"github.com/tink-crypto/tink-go/v2/signature"
+	"github.com/tink-crypto/tink-go/v2/signature/rsassapss"
 )
 
 func TestCreateKeysetHandleFromParameters(t *testing.T) {
+	if fips140.FIPSEnabled() {
+		t.Skip("This test has an expected failure in FIPS-mode because a 42-byte salt is larger than a SHA256 hash.")
+	}
 	paramsValues := rsassapss.ParametersValues{
 		ModulusSizeBits: 2048,
 		SigHashType:     rsassapss.SHA256,

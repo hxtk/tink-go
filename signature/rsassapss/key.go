@@ -95,6 +95,19 @@ func (ht HashType) String() string {
 	}
 }
 
+func (ht HashType) size() int {
+	switch ht {
+	case SHA256:
+		return 32
+	case SHA384:
+		return 48
+	case SHA512:
+		return 64
+	default:
+		return 0
+	}
+}
+
 const (
 	// f4 is the public exponent 65537.
 	f4          = 65537
