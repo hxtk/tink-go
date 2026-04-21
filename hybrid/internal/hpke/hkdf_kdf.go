@@ -16,10 +16,8 @@ package hpke
 
 import (
 	"crypto"
+	"crypto/hkdf"
 	"fmt"
-	"io"
-
-	"golang.org/x/crypto/hkdf"
 )
 
 // hkdfKDF is a HKDF HPKE KDF variant that implements interface kdf.
@@ -45,7 +43,7 @@ func newHKDFKDF(hashFunction HashType) (*hkdfKDF, error) {
 	}
 }
 
-func (h *hkdfKDF) labeledExtract(salt, ikm []byte, ikmLabel string, suiteID []byte) []byte {
+func (h *hkdfKDF) labeledExtract(salt, ikm []byte, ikmLabel string, suiteID []byte) ([]byte, error) {
 	return hkdf.Extract(h.hashFunction.New, labelIKM(ikmLabel, ikm, suiteID), salt)
 }
 
@@ -54,16 +52,14 @@ func (h *hkdfKDF) labeledExpand(prk, info []byte, infoLabel string, suiteID []by
 	if err != nil {
 		return nil, err
 	}
-	reader := hkdf.Expand(h.hashFunction.New, prk, labeledInfo)
-	key := make([]byte, length)
-	if _, err := io.ReadFull(reader, key); err != nil {
-		return nil, err
-	}
-	return key, nil
+	return hkdf.Expand(h.hashFunction.New, prk, string(labeledInfo), length)
 }
 
 func (h *hkdfKDF) extractAndExpand(salt, ikm []byte, ikmLabel string, info []byte, infoLabel string, suiteID []byte, length int) ([]byte, error) {
-	prk := h.labeledExtract(salt, ikm, ikmLabel, suiteID)
+	prk, err := h.labeledExtract(salt, ikm, ikmLabel, suiteID)
+	if err != nil {
+		return nil, err
+	}
 	return h.labeledExpand(prk, info, infoLabel, suiteID, length)
 }
 

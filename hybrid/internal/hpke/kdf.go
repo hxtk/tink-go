@@ -25,7 +25,7 @@ type kdf interface {
 	// and context binding.
 	//
 	// https://www.rfc-editor.org/rfc/rfc9180.html#section-4-9
-	labeledExtract(salt, ikm []byte, ikmLabel string, suiteID []byte) []byte
+	labeledExtract(salt, ikm []byte, ikmLabel string, suiteID []byte) ([]byte, error)
 
 	// labeledExpand expands the pseudorandom key prk into length pseudorandom
 	// bytes using info with other HPKE-specific values infoLabel, suiteID to

@@ -35,14 +35,14 @@ func TestHKDFKDFLabeledExtract(t *testing.T) {
 
 	// Base mode uses a default empty value for the pre-shared key (PSK), see
 	// https://www.rfc-editor.org/rfc/rfc9180.html#section-5.1.1-4.
-	pskIDHash := kdf.labeledExtract(emptySalt, emptyIKM /*= default PSK ID*/, "psk_id_hash", suiteID)
-	infoHash := kdf.labeledExtract(emptySalt, v.info, "info_hash", suiteID)
+	pskIDHash, _ := kdf.labeledExtract(emptySalt, emptyIKM /*= default PSK ID*/, "psk_id_hash", suiteID)
+	infoHash, _ := kdf.labeledExtract(emptySalt, v.info, "info_hash", suiteID)
 	keyScheduleCtx := keyScheduleContext(id.mode, pskIDHash, infoHash)
 	if !bytes.Equal(keyScheduleCtx, v.keyScheduleCtx) {
 		t.Errorf("labeledExtract: got %x, want %x", keyScheduleCtx, v.keyScheduleCtx)
 	}
 
-	secret := kdf.labeledExtract(v.sharedSecret, emptyIKM /*= default PSK*/, "secret", suiteID)
+	secret, _ := kdf.labeledExtract(v.sharedSecret, emptyIKM /*= default PSK*/, "secret", suiteID)
 	if !bytes.Equal(secret, v.secret) {
 		t.Errorf("labeledExtract: got %x, want %x", secret, v.secret)
 	}

@@ -57,10 +57,19 @@ func createContext(encapsulatedKey []byte, sharedSecret []byte, kem kem, kdf kdf
 	// In base mode, both the pre-shared key (default_psk) and pre-shared key ID
 	// (default_psk_id) are empty strings, see
 	// https://www.rfc-editor.org/rfc/rfc9180.html#section-5.1.1-4.
-	pskIDHash := kdf.labeledExtract(emptySalt, emptyIKM /*= default PSK ID*/, "psk_id_hash", suiteID)
-	infoHash := kdf.labeledExtract(emptySalt, info, "info_hash", suiteID)
+	pskIDHash, err := kdf.labeledExtract(emptySalt, emptyIKM /*= default PSK ID*/, "psk_id_hash", suiteID)
+	if err != nil {
+		return nil, fmt.Errorf("labeledExtract of pskID: %v", err)
+	}
+	infoHash, err := kdf.labeledExtract(emptySalt, info, "info_hash", suiteID)
+	if err != nil {
+		return nil, fmt.Errorf("labeledExtract of info: %v", err)
+	}
 	keyScheduleCtx := keyScheduleContext(baseMode, pskIDHash, infoHash)
-	secret := kdf.labeledExtract(sharedSecret, emptyIKM /*= default PSK*/, "secret", suiteID)
+	secret, err := kdf.labeledExtract(sharedSecret, emptyIKM /*= default PSK*/, "secret", suiteID)
+	if err != nil {
+		return nil, fmt.Errorf("labeledExtract of secret: %v", err)
+	}
 
 	key, err := kdf.labeledExpand(secret, keyScheduleCtx, "key", suiteID, aead.keyLength())
 	if err != nil {
