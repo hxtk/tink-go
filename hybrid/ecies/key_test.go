@@ -16,6 +16,7 @@ package ecies_test
 
 import (
 	"bytes"
+	"crypto/fips140"
 	"encoding/hex"
 	"slices"
 	"testing"
@@ -40,10 +41,15 @@ type keyTestCase struct {
 	idRequirement   uint32
 
 	wantOutputPrefix []byte
+	noFIPS           bool
 }
 
 func mustCreateParameters(t *testing.T, opts ecies.ParametersOpts) *ecies.Parameters {
 	t.Helper()
+	if opts.CurveType == ecies.X25519 && fips140.Enabled() {
+		t.Skip("Skipping test that would fail due to using X25519 with FIPS-140 restrictions enabled.")
+	}
+
 	params, err := ecies.NewParameters(opts)
 	if err != nil {
 		t.Fatalf("ecies.NewParameters() err = %v, want nil", err)
@@ -122,6 +128,8 @@ func mustCreateKeyTestCases(t *testing.T) []keyTestCase {
 			privateKeyBytes:  secretdata.NewBytesFromData(x25519PrivateKeyBytes, insecuresecretdataaccess.Token{}),
 			idRequirement:    uint32(0x01020304),
 			wantOutputPrefix: []byte{cryptofmt.TinkStartByte, 0x01, 0x02, 0x03, 0x04},
+
+			noFIPS: true, // FIPS-140 doesn't allow X25519.
 		},
 		keyTestCase{
 			name: "X25519-SHA256-NoPrefix",
@@ -135,6 +143,8 @@ func mustCreateKeyTestCases(t *testing.T) []keyTestCase {
 			publicKeyBytes:  x25519PublicKeyBytes,
 			privateKeyBytes: secretdata.NewBytesFromData(x25519PrivateKeyBytes, insecuresecretdataaccess.Token{}),
 			idRequirement:   0,
+
+			noFIPS: true, // FIPS-140 doesn't allow X25519.
 		},
 		keyTestCase{
 			name: "NISTP256-SHA256-Tink",
@@ -381,6 +391,10 @@ func TestNewPublicKey(t *testing.T) {
 	testCases := mustCreateKeyTestCases(t)
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
+			if tc.noFIPS && fips140.Enabled() {
+				t.Skip("Skipping expected failure due to FIPS-140.")
+			}
+
 			key, err := ecies.NewPublicKey(tc.publicKeyBytes, tc.idRequirement, tc.params)
 			if err != nil {
 				t.Fatalf("ecies.NewPublicKey(%v, %v, %v) err = %v, want nil", tc.publicKeyBytes, tc.idRequirement, tc.params, err)
@@ -440,9 +454,10 @@ func TestPublicKeyNotEqual(t *testing.T) {
 	}
 
 	for _, tc := range []struct {
-		name string
-		key1 keyTestCase
-		key2 keyTestCase
+		name   string
+		key1   keyTestCase
+		key2   keyTestCase
+		noFIPS bool
 	}{
 		{
 			name: "Different ECIES parameters - DEM parameters",
@@ -468,6 +483,7 @@ func TestPublicKeyNotEqual(t *testing.T) {
 				publicKeyBytes: x25519PublicKeyBytes,
 				idRequirement:  uint32(0x01020304),
 			},
+			noFIPS: true, // FIPS-140 forbids X25519.
 		},
 		{
 			name: "Different ECIES parameters - variant",
@@ -493,6 +509,7 @@ func TestPublicKeyNotEqual(t *testing.T) {
 				publicKeyBytes: x25519PublicKeyBytes,
 				idRequirement:  uint32(0x01020304),
 			},
+			noFIPS: true, // FIPS-140 forbids X25519.
 		},
 		{
 			name: "Different ID requirement",
@@ -543,9 +560,14 @@ func TestPublicKeyNotEqual(t *testing.T) {
 				publicKeyBytes: x25519PublicKeyBytes2,
 				idRequirement:  uint32(0x01020304),
 			},
+			noFIPS: true, // FIPS-140 forbids X25519.
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			if tc.noFIPS && fips140.Enabled() {
+				t.Skip("Skipping test with expected failure due to FIPS-140 restrictions.")
+			}
+
 			publicKey1, err := ecies.NewPublicKey(tc.key1.publicKeyBytes, tc.key1.idRequirement, tc.key1.params)
 			if err != nil {
 				t.Fatalf("ecies.NewPublicKey(%x, %v, %v) err = %v, want nil", tc.key1.publicKeyBytes, tc.key1.idRequirement, tc.key1.params, err)

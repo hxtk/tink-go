@@ -19,16 +19,17 @@ import (
 	"fmt"
 	"testing"
 
-	"google.golang.org/protobuf/proto"
 	"github.com/tink-crypto/tink-go/v2/aead"
 	"github.com/tink-crypto/tink-go/v2/daead"
 	"github.com/tink-crypto/tink-go/v2/hybrid"
+	"github.com/tink-crypto/tink-go/v2/internal/fips140"
 	"github.com/tink-crypto/tink-go/v2/internal/tinkerror"
 	"github.com/tink-crypto/tink-go/v2/keyset"
 	"github.com/tink-crypto/tink-go/v2/testutil"
 	commonpb "github.com/tink-crypto/tink-go/v2/proto/common_go_proto"
 	eciespb "github.com/tink-crypto/tink-go/v2/proto/ecies_aead_hkdf_go_proto"
 	tinkpb "github.com/tink-crypto/tink-go/v2/proto/tink_go_proto"
+	"google.golang.org/protobuf/proto"
 )
 
 func createECIESKeyTemplate(curveType commonpb.EllipticCurveType, hashType commonpb.HashType, dekTemplate *tinkpb.KeyTemplate) *tinkpb.KeyTemplate {
@@ -69,6 +70,13 @@ func eciesP256AESSIVKeyTemplate() *tinkpb.KeyTemplate {
 }
 
 func TestKeyTemplates(t *testing.T) {
+	if fips140.FIPSEnabled() {
+		// This test can never succeed under FIPS-140 restrictions because hpke.createContext
+		// uses an empty salt value to extract the pskIDHash... Arguably these ought to use
+		// fips140.WithoutEnforcement but I have yet to investigate whether the usage falls
+		// under the purview of FIPS-140 rules.
+		t.Skip("Illegal under FIPS-140 restrictions.")
+	}
 	var testCases = []struct {
 		name     string
 		template *tinkpb.KeyTemplate

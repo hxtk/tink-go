@@ -16,17 +16,22 @@ package subtle_test
 
 import (
 	"bytes"
+	"crypto/fips140"
 	"testing"
 
-	"github.com/tink-crypto/tink-go/v2/hybrid/hpke"
 	"github.com/tink-crypto/tink-go/v2/hybrid"
+	"github.com/tink-crypto/tink-go/v2/hybrid/hpke"
 	"github.com/tink-crypto/tink-go/v2/hybrid/subtle"
 	"github.com/tink-crypto/tink-go/v2/keyset"
-	"github.com/tink-crypto/tink-go/v2/subtle/random"
 	tinkpb "github.com/tink-crypto/tink-go/v2/proto/tink_go_proto"
+	"github.com/tink-crypto/tink-go/v2/subtle/random"
 )
 
 func TestHPKEPublicKeySerialization(t *testing.T) {
+	if fips140.Enabled() {
+		t.Skip("Unsupported in FIPS mode.")
+	}
+
 	// Obtain private and public keyset handles via key template.
 	keyTemplate := hybrid.DHKEM_X25519_HKDF_SHA256_HKDF_SHA256_CHACHA20_POLY1305_Raw_Key_Template()
 	privHandle, err := keyset.NewHandle(keyTemplate)
@@ -78,6 +83,10 @@ func TestHPKEPublicKeySerialization(t *testing.T) {
 }
 
 func TestSerializePrimaryPublicKeyInvalidTemplateFails(t *testing.T) {
+	if fips140.Enabled() {
+		t.Skip("Unsupported in FIPS mode.")
+	}
+
 	keyTemplate := hybrid.DHKEM_X25519_HKDF_SHA256_HKDF_SHA256_CHACHA20_POLY1305_Raw_Key_Template()
 	privHandle, err := keyset.NewHandle(keyTemplate)
 	if err != nil {
@@ -139,6 +148,10 @@ func mustCreatePublicKeysetHandle(t *testing.T, opts hpke.ParametersOpts) *keyse
 }
 
 func TestSerializePrimaryPublicKeyInvalidKeyFails(t *testing.T) {
+	if fips140.Enabled() {
+		t.Skip("Unsupported in FIPS mode.")
+	}
+
 	// Build valid key data.
 	keyTemplate := hybrid.DHKEM_X25519_HKDF_SHA256_HKDF_SHA256_CHACHA20_POLY1305_Raw_Key_Template()
 	tests := []struct {
@@ -244,6 +257,10 @@ func TestSerializePrimaryPublicKeyFailsWithEmptyHandle(t *testing.T) {
 }
 
 func TestKeysetHandleFromSerializedPublicKeyInvalidTemplateFails(t *testing.T) {
+	if fips140.Enabled() {
+		t.Skip("Unsupported in FIPS mode.")
+	}
+
 	keyTemplate := hybrid.DHKEM_X25519_HKDF_SHA256_HKDF_SHA256_CHACHA20_POLY1305_Raw_Key_Template()
 	privHandle, err := keyset.NewHandle(keyTemplate)
 	if err != nil {
