@@ -21,15 +21,16 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
-	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/testing/protocmp"
 	"github.com/tink-crypto/tink-go/v2/insecuresecretdataaccess"
+	"github.com/tink-crypto/tink-go/v2/internal/fips140"
 	"github.com/tink-crypto/tink-go/v2/internal/protoserialization"
 	"github.com/tink-crypto/tink-go/v2/key"
-	"github.com/tink-crypto/tink-go/v2/secretdata"
 	commonpb "github.com/tink-crypto/tink-go/v2/proto/common_go_proto"
 	rsassapsspb "github.com/tink-crypto/tink-go/v2/proto/rsa_ssa_pss_go_proto"
 	tinkpb "github.com/tink-crypto/tink-go/v2/proto/tink_go_proto"
+	"github.com/tink-crypto/tink-go/v2/secretdata"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/testing/protocmp"
 )
 
 const (
@@ -260,6 +261,10 @@ func mustCreateParameters(t *testing.T, modulusSizeBits int, hashType HashType, 
 		PublicExponent:  publicExponent,
 		SaltLengthBytes: saltLengthBytes,
 	}
+	if fips140.FIPSEnabled() && paramsValues.SaltLengthBytes > paramsValues.SigHashType.size() {
+		t.Skip("FIPS-140 doesn't allow salts larger than the hash size.")
+	}
+
 	params, err := NewParameters(paramsValues, variant)
 	if err != nil {
 		t.Fatalf("NewParameters(%v, %v) = %v, want nil", paramsValues, variant, err)

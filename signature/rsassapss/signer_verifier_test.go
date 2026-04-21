@@ -23,6 +23,7 @@ import (
 	"testing"
 
 	"github.com/tink-crypto/tink-go/v2/insecuresecretdataaccess"
+	"github.com/tink-crypto/tink-go/v2/internal/fips140"
 	"github.com/tink-crypto/tink-go/v2/internal/internalapi"
 	"github.com/tink-crypto/tink-go/v2/secretdata"
 	"github.com/tink-crypto/tink-go/v2/signature/rsassapss"
@@ -271,31 +272,35 @@ func primitiveTestCases(t *testing.T) []primtiveTesCase {
 			"5ecf4a0933573c92027d737647daa9f8"),
 		message: mustDecodeHex(t, "aa"),
 	})
-	// Test vector 5.
-	testVec5PublicKey := mustCreatePublicKey(t, mustDecodeBase64(t, n2048Base64), 0, mustCreateParameters(t, rsassapss.ParametersValues{
-		ModulusSizeBits: 2048,
-		SigHashType:     rsassapss.SHA256,
-		MGF1HashType:    rsassapss.SHA256,
-		PublicExponent:  f4,
-		SaltLengthBytes: 64,
-	}, rsassapss.VariantNoPrefix))
-	testVec5PrivateKey, err := rsassapss.NewPrivateKey(testVec5PublicKey, privateValues2048)
-	if err != nil {
-		t.Fatalf("rsassapss.NewPrivateKey() err = %v, want nil", err)
+
+	// Test vector 5. This test vector uses a salt larger than the hash
+	// and is expected to fail in FIPS-only mode.
+	if !fips140.FIPSEnabled() {
+		testVec5PublicKey := mustCreatePublicKey(t, mustDecodeBase64(t, n2048Base64), 0, mustCreateParameters(t, rsassapss.ParametersValues{
+			ModulusSizeBits: 2048,
+			SigHashType:     rsassapss.SHA256,
+			MGF1HashType:    rsassapss.SHA256,
+			PublicExponent:  f4,
+			SaltLengthBytes: 64,
+		}, rsassapss.VariantNoPrefix))
+		testVec5PrivateKey, err := rsassapss.NewPrivateKey(testVec5PublicKey, privateValues2048)
+		if err != nil {
+			t.Fatalf("rsassapss.NewPrivateKey() err = %v, want nil", err)
+		}
+		testCases = append(testCases, primtiveTesCase{
+			name:       fmt.Sprintf("2048-SHA256-RAW-salt64"),
+			publicKey:  testVec5PublicKey,
+			privateKey: testVec5PrivateKey,
+			signature: mustDecodeHex(t, "aa5310c40c83878e0116ccc09efda3be6a88c667c797e61b6831e109fd6b5fbed9df08cf05711d79cb3841"+
+				"64fc5ddfb0de10a5110053c2b073449603bb11994fc0847d929806d5034e24db0662df5c0963fbac"+
+				"1d214842c4de1d7f4bfb741d8a2866e24819e8073042d17bccef92bbcdc6b34ca052486d60d12e9d"+
+				"992cebaaca5df2d7ea31c08af4d35338cdaa460a0ee568ff2bdaab1d72d6a8360713d98a0923ae92"+
+				"9cff9950fd48bf0fa05e4324f4f9561defbb8e2c4854122394dd55bda740d57064956255e36c6c1c"+
+				"c1970947d630121df570ba577957dd23116e9bf4c2c826ec4b52223735dd0c355165485ff6652656"+
+				"aa471a190c7f40e26c85440fc8"),
+			message: mustDecodeHex(t, "aa"),
+		})
 	}
-	testCases = append(testCases, primtiveTesCase{
-		name:       fmt.Sprintf("2048-SHA256-RAW-salt64"),
-		publicKey:  testVec5PublicKey,
-		privateKey: testVec5PrivateKey,
-		signature: mustDecodeHex(t, "aa5310c40c83878e0116ccc09efda3be6a88c667c797e61b6831e109fd6b5fbed9df08cf05711d79cb3841"+
-			"64fc5ddfb0de10a5110053c2b073449603bb11994fc0847d929806d5034e24db0662df5c0963fbac"+
-			"1d214842c4de1d7f4bfb741d8a2866e24819e8073042d17bccef92bbcdc6b34ca052486d60d12e9d"+
-			"992cebaaca5df2d7ea31c08af4d35338cdaa460a0ee568ff2bdaab1d72d6a8360713d98a0923ae92"+
-			"9cff9950fd48bf0fa05e4324f4f9561defbb8e2c4854122394dd55bda740d57064956255e36c6c1c"+
-			"c1970947d630121df570ba577957dd23116e9bf4c2c826ec4b52223735dd0c355165485ff6652656"+
-			"aa471a190c7f40e26c85440fc8"),
-		message: mustDecodeHex(t, "aa"),
-	})
 
 	publicKey4096 := &rsa.PublicKey{
 		N: new(big.Int).SetBytes(mustDecodeBase64(t, n4096Base64)),
