@@ -16,6 +16,7 @@ package hybrid_test
 
 import (
 	"bytes"
+	"crypto/fips140"
 	"encoding/hex"
 	"fmt"
 	"reflect"
@@ -192,6 +193,10 @@ func TestPrimitiveFactoryFailsWhenHandleIsEmpty(t *testing.T) {
 }
 
 func TestPrimitiveFactoryMonitoringWithAnnotationsLogsEncryptAndDecryptWithPrefix(t *testing.T) {
+	if fips140.Enabled() {
+		// This HPKE construction is FIPS-approved, but
+		t.Skip("Expected failure in FIPS-enforcing mode.")
+	}
 	defer internalregistry.ClearMonitoringClient()
 	client := fakemonitoring.NewClient("fake-client")
 	if err := internalregistry.RegisterMonitoringClient(client); err != nil {
@@ -287,7 +292,7 @@ func TestPrimitiveFactoryMonitoringWithAnnotationsLogsEncryptAndDecryptWithoutPr
 	if err := internalregistry.RegisterMonitoringClient(client); err != nil {
 		t.Fatalf("registry.RegisterMonitoringClient() err = %v, want nil", err)
 	}
-	handle, err := keyset.NewHandle(hybrid.DHKEM_X25519_HKDF_SHA256_HKDF_SHA256_AES_128_GCM_Raw_Key_Template())
+	handle, err := keyset.NewHandle(hybrid.DHKEM_P256_HKDF_SHA256_HKDF_SHA256_AES_128_GCM_Raw_Key_Template())
 	if err != nil {
 		t.Fatalf("keyset.NewHandle() err = %v, want nil", err)
 	}
@@ -379,12 +384,17 @@ func TestPrimitiveFactoryWithMonitoringWithMultipleKeysLogsEncryptionDecryption(
 	}
 	manager := keyset.NewManager()
 	templates := []*tinkpb.KeyTemplate{
-		hybrid.DHKEM_X25519_HKDF_SHA256_HKDF_SHA256_AES_128_GCM_Key_Template(),
-		hybrid.DHKEM_X25519_HKDF_SHA256_HKDF_SHA256_AES_256_GCM_Raw_Key_Template(),
-		hybrid.DHKEM_X25519_HKDF_SHA256_HKDF_SHA256_CHACHA20_POLY1305_Key_Template(),
+		hybrid.DHKEM_P256_HKDF_SHA256_HKDF_SHA256_AES_128_GCM_Key_Template(),
+		hybrid.DHKEM_P256_HKDF_SHA256_HKDF_SHA256_AES_256_GCM_Raw_Key_Template(),
 		hybrid.ECIESHKDFAES128GCMKeyTemplate(),
 	}
-	keyIDs := make([]uint32, 4, 4)
+	if !fips140.Enabled() {
+		templates = append(
+			templates,
+			hybrid.DHKEM_X25519_HKDF_SHA256_HKDF_SHA256_CHACHA20_POLY1305_Key_Template(),
+		)
+	}
+	keyIDs := make([]uint32, len(templates))
 	var err error
 	for i, tm := range templates {
 		keyIDs[i], err = manager.Add(tm)
@@ -458,17 +468,22 @@ func TestPrimitiveFactoryWithMonitoringWithMultipleKeysLogsEncryptionDecryption(
 			{
 				KeyID:     keyIDs[2],
 				Status:    monitoring.Enabled,
-				KeyType:   "tink.HpkePublicKey",
-				KeyPrefix: "TINK",
-			},
-			{
-				KeyID:     keyIDs[3],
-				Status:    monitoring.Enabled,
 				KeyType:   "tink.EciesAeadHkdfPublicKey",
 				KeyPrefix: "TINK",
 			},
 		},
 	}
+	if !fips140.Enabled() {
+		wantEncryptKeysetInfo.Entries = append(wantEncryptKeysetInfo.Entries,
+			&monitoring.Entry{
+				KeyID:     keyIDs[3],
+				Status:    monitoring.Enabled,
+				KeyType:   "tink.HpkePublicKey",
+				KeyPrefix: "TINK",
+			},
+		)
+	}
+
 	wantDecryptKeysetInfo := &monitoring.KeysetInfo{
 		Annotations:  annotations,
 		PrimaryKeyID: privHandle.KeysetInfo().GetPrimaryKeyId(),
@@ -482,16 +497,20 @@ func TestPrimitiveFactoryWithMonitoringWithMultipleKeysLogsEncryptionDecryption(
 			{
 				KeyID:     keyIDs[2],
 				Status:    monitoring.Enabled,
-				KeyType:   "tink.HpkePrivateKey",
-				KeyPrefix: "TINK",
-			},
-			{
-				KeyID:     keyIDs[3],
-				Status:    monitoring.Enabled,
 				KeyType:   "tink.EciesAeadHkdfPrivateKey",
 				KeyPrefix: "TINK",
 			},
 		},
+	}
+	if !fips140.Enabled() {
+		wantDecryptKeysetInfo.Entries = append(wantDecryptKeysetInfo.Entries,
+			&monitoring.Entry{
+				KeyID:     keyIDs[3],
+				Status:    monitoring.Enabled,
+				KeyType:   "tink.HpkePrivateKey",
+				KeyPrefix: "TINK",
+			},
+		)
 	}
 	want := []*fakemonitoring.LogEvent{
 		{
@@ -521,7 +540,7 @@ func TestPrimitiveFactoryMonitoringWithAnnotationsEncryptFailureIsLogged(t *test
 		t.Fatalf("internalregistry.RegisterMonitoringClient() err = %v, want nil", err)
 	}
 
-	handle, err := keyset.NewHandle(hybrid.DHKEM_X25519_HKDF_SHA256_HKDF_SHA256_AES_128_GCM_Key_Template())
+	handle, err := keyset.NewHandle(hybrid.DHKEM_P256_HKDF_SHA256_HKDF_SHA256_AES_128_GCM_Key_Template())
 	if err != nil {
 		t.Fatalf("keyset.NewHandle() err = %v, want nil", err)
 	}
@@ -598,7 +617,7 @@ func TestPrimitiveFactoryMonitoringWithAnnotationsDecryptFailureIsLogged(t *test
 	if err := internalregistry.RegisterMonitoringClient(client); err != nil {
 		t.Fatalf("registry.RegisterMonitoringClient() err = %v, want nil", err)
 	}
-	handle, err := keyset.NewHandle(hybrid.DHKEM_X25519_HKDF_SHA256_HKDF_SHA256_AES_128_GCM_Key_Template())
+	handle, err := keyset.NewHandle(hybrid.DHKEM_P256_HKDF_SHA256_HKDF_SHA256_AES_128_GCM_Key_Template())
 	if err != nil {
 		t.Fatalf("keyset.NewHandle() err = %v, want nil", err)
 	}
@@ -650,7 +669,7 @@ func TestPrimitiveFactoryEncryptDecryptWithoutAnnotationsDoesNotMonitor(t *testi
 	if err := internalregistry.RegisterMonitoringClient(client); err != nil {
 		t.Fatalf("registry.RegisterMonitoringClient() err = %v, want nil", err)
 	}
-	privHandle, err := keyset.NewHandle(hybrid.DHKEM_X25519_HKDF_SHA256_HKDF_SHA256_AES_128_GCM_Key_Template())
+	privHandle, err := keyset.NewHandle(hybrid.DHKEM_P256_HKDF_SHA256_HKDF_SHA256_AES_128_GCM_Key_Template())
 	if err != nil {
 		t.Fatalf("keyset.NewHandle() err = %v, want nil", err)
 	}
@@ -687,7 +706,7 @@ func TestPrimitiveFactoryEncryptDecryptWithoutAnnotationsDoesNotMonitor(t *testi
 // that a HybridEncrypt primitive cannot be obtained from a keyset handle
 // containing an AEAD key.
 func TestEncryptFactoryFailsOnAEADHandle(t *testing.T) {
-	handle, err := keyset.NewHandle(hybrid.DHKEM_X25519_HKDF_SHA256_HKDF_SHA256_AES_128_GCM_Key_Template())
+	handle, err := keyset.NewHandle(hybrid.DHKEM_P256_HKDF_SHA256_HKDF_SHA256_AES_128_GCM_Key_Template())
 	if err != nil {
 		t.Fatalf("keyset.NewHandle gives err = '%v', want nil", err)
 	}
@@ -720,7 +739,7 @@ func TestDecryptFactoryFailsOnAEADHandle(t *testing.T) {
 	if err != nil {
 		t.Fatalf("manager.SetPrimary gives err = '%v', want nil", err)
 	}
-	_, err = manager.Add(hybrid.DHKEM_X25519_HKDF_SHA256_HKDF_SHA256_AES_128_GCM_Key_Template())
+	_, err = manager.Add(hybrid.DHKEM_P256_HKDF_SHA256_HKDF_SHA256_AES_128_GCM_Key_Template())
 	if err != nil {
 		t.Fatalf("manager.Add gives err = '%v', want nil", err)
 	}

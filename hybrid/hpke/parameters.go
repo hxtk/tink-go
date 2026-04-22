@@ -59,15 +59,15 @@ type KEMID int
 
 const (
 	// UnknownKEMID is the default value of KEMID.
-	UnknownKEMID KEMID = iota
+	UnknownKEMID KEMID = 0x0000
 	// DHKEM_P256_HKDF_SHA256 implements DHKEM-P256-HKDF-SHA256.
-	DHKEM_P256_HKDF_SHA256
+	DHKEM_P256_HKDF_SHA256 = 0x0010
 	// DHKEM_P384_HKDF_SHA384 implements DHKEM-P384-HKDF-SHA384.
-	DHKEM_P384_HKDF_SHA384
+	DHKEM_P384_HKDF_SHA384 = 0x0011
 	// DHKEM_P521_HKDF_SHA512 implements DHKEM-P521-HKDF-SHA512.
-	DHKEM_P521_HKDF_SHA512
+	DHKEM_P521_HKDF_SHA512 = 0x0012
 	// DHKEM_X25519_HKDF_SHA256 implements DHKEM-X25519-HKDF-SHA256.
-	DHKEM_X25519_HKDF_SHA256
+	DHKEM_X25519_HKDF_SHA256 = 0x0020
 )
 
 func (kemID KEMID) String() string {
@@ -91,13 +91,13 @@ type KDFID int
 
 const (
 	// UnknownKDFID is the default value of KDFID.
-	UnknownKDFID KDFID = iota
+	UnknownKDFID KDFID = 0x0000
 	// HKDFSHA256 implements HKDF-SHA256.
-	HKDFSHA256
+	HKDFSHA256 = 0x0001
 	// HKDFSHA384 implements HKDF-SHA384.
-	HKDFSHA384
+	HKDFSHA384 = 0x0002
 	// HKDFSHA512 implements HKDF-SHA512.
-	HKDFSHA512
+	HKDFSHA512 = 0x0003
 )
 
 func (kdfID KDFID) String() string {
@@ -119,13 +119,13 @@ type AEADID int
 
 const (
 	// UnknownAEADID is the default value of AEADID.
-	UnknownAEADID AEADID = iota
+	UnknownAEADID AEADID = 0x0000
 	// AES128GCM implements AES-128-GCM.
-	AES128GCM
+	AES128GCM = 0x0001
 	// AES256GCM implements AES-256-GCM.
-	AES256GCM
+	AES256GCM = 0x0002
 	// ChaCha20Poly1305 implements ChaCha20-Poly1305.
-	ChaCha20Poly1305
+	ChaCha20Poly1305 = 0x0003
 )
 
 func (aeadID AEADID) String() string {
